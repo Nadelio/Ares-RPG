@@ -177,23 +177,18 @@ local function draw_sprite_mode(widgets, settings)
     local font = love.graphics.getFont()
     local fontHeight = font:getHeight()
     local cell = settings.sprite_resolution or 16
-    local sizes = {}
-
-    for index, widget in ipairs(widgets) do
-        sizes[index] = Geometry.measure(widget, font, settings)
-        draw_widget_background(widget, cell, sizes[index])
-    end
-
-    for index, widget in ipairs(widgets) do
+    for _, widget in ipairs(widgets) do
+        local size = Geometry.measure(widget, font, settings)
+        draw_widget_background(widget, cell, size)
         for i, line in ipairs(widget.lines or {}) do
             local cursorX = widget.x or 0
             local lineY = (widget.y or 0) + (i - 1) * fontHeight
 
             if i == 1 then
-                cursorX = cursorX + sizes[index].title_offset
-            elseif sizes[index].bordered then
-                cursorX = cursorX + sizes[index].content_offset_x
-                lineY = lineY + sizes[index].content_offset_y
+                cursorX = cursorX + size.title_offset
+            elseif size.bordered then
+                cursorX = cursorX + size.content_offset_x
+                lineY = lineY + size.content_offset_y
             end
 
             for _, segment in ipairs(line) do

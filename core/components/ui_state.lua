@@ -5,6 +5,7 @@ local UIState = {}
 function UIState.new(data)
     return {
         inventory_open = false,
+        controls = { values = {} },
         selected_slot = 1,
         selected_tile = { x = 2, y = 2, }, -- middle center
         chest_open = false,

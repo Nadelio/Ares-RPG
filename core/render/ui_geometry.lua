@@ -93,4 +93,17 @@ function Geometry.measure(widget, font, settings)
     return size
 end
 
+function Geometry.control_bounds(widget, control, font, settings)
+    local size = Geometry.measure(widget, font, settings)
+    local row = control.row
+    local offset_x = row == 1 and size.title_offset or size.content_offset_x
+    local offset_y = row == 1 and 0 or size.content_offset_y
+    return {
+        x = (widget.x or 0) + offset_x,
+        y = (widget.y or 0) + (row - 1) * font:getHeight() + offset_y,
+        width = math.max(0, size.width - offset_x),
+        height = font:getHeight(),
+    }
+end
+
 return Geometry

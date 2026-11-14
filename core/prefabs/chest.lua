@@ -2,6 +2,7 @@ local Registry = require("core.registry")
 local Events = require("core.events")
 
 local UI = require("core.systems.ui")
+local UIActions = require("core.ui.game_actions")
 
 local Chest = {}
 
@@ -136,9 +137,27 @@ end
 -- create UI element
 UI.register("chest_inventory", {
     order = 25,
+    title = function(context)
+        local ui = context.player.ui
+        local title = ui.chest_target.name or "Chest"
+        return ui.inventory_focus == "chest" and (title .. " *") or title
+    end,
+    width = 24,
+    height = 7,
+    consume_actions = { "ui_up", "ui_down", "interact" },
+    active = function(context)
+        return context.player.ui.inventory_focus == "chest"
+    end,
+    actions = {
+        ui_left = function(context) UIActions.focus_inventory(context, "player") end,
+        ui_right = function(context) UIActions.focus_inventory(context, "chest") end,
+        ui_cancel = function(context) UIActions.close_chest(context) end,
+        inventory_drop = function(context) UIActions.close_chest(context) end,
+        inventory_toggle = function(context) UIActions.close_chest(context, false) end,
+    },
     column = "right",
     position = function(_, _, widgets)
-        return UI.right_column_start_x(), UI.align_with(widgets, "inventory", UI.below(widgets, "status"))
+        return UI.right_column_start_x(), UI.align_y_with(widgets, "inventory", UI.below(widgets, "status"))
     end,
     visible = function(context)
         local player = context.player
@@ -150,20 +169,14 @@ UI.register("chest_inventory", {
             and player.ui.chest_target.loot_table
             and player.ui.chest_target.loot_table.inventory
     end,
-    build = function(context)
+    children = function(context)
         local player = context.player
         local chest = player.ui.chest_target
 
-        return UI.inventory_panel(
-            chest.name or "Chest",
-            chest.loot_table.inventory.items or {},
-            player.ui.chest_selected_slot,
-            {
-                active = player.ui.inventory_focus == "chest",
-                min_height = 7,
-                width = 24,
-            }
-        )
+        return UI.inventory_children(chest.loot_table.inventory.items, player.ui.chest_selected_slot, {
+            active = player.ui.inventory_focus == "chest",
+            control = function(index, item) return UIActions.inventory_control(index, item, "chest") end,
+        })
     end
 })
 

@@ -11,10 +11,25 @@ function Coin.new(data)
         description = "A gold coin",
         rarity = "coin",
         size = 1,
-        renderable = Renderable.new({ glyph = "$" })
+        renderable = Renderable.new({ glyph = "$" }),
     })
 
-    c.value = data.value or 1
+    c.value = data.value or math.random(1, 5)
+    c.consumable = true
+    c.triggers = {
+        on_equip = {
+            {
+                event = "coin_add",
+                data = {
+                    value = c.value
+                },
+                bindings = {
+                    target = "entity"
+                }
+            }
+        }
+    }
+
     return c
 end
 

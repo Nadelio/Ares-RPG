@@ -14,7 +14,8 @@ Stats.definitions = {
     { key = "attack", label = "ATK" },
     { key = "defense", label = "DEF" },
     { key = "luck", label = "LUCK" },
-    { key = "level", label = "LVL"}
+    { key = "level", label = "LVL" },
+    { key = "coins", label = "MNY" }
 }
 
 Stats.definition_map = {}
@@ -39,6 +40,7 @@ function Stats.new(data)
             attack = data.attack or data.unarmed_atk or 0,
             capacity = data.capacity or 1,
             level = data.level or 1,
+            coins = data.coins or 0,
         },
 
         bonuses = {},

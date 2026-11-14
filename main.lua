@@ -32,7 +32,6 @@ local loaded_mods = {}
 -- TODO: save system (serialize game state)
 -- TODO: Make player and enemy prefabs
 
--- TODO: Rework UI and input systems so they don't need hard-coded handling for every new UI widget
 --? Probably should also refactor core.systems.input to more cleanly work with all game states under the hood
 
 -- TODO: spell/skill/action menu (only available if >1 spell/skill/action)
@@ -135,11 +134,9 @@ function love.update(dt)
     local event = Input.poll()
 
     if event then
-        Events.emit("input", {
-            key = event.key,
-            actions = event.actions,
-            entity = G_player
-        })
+        event.entity = G_player
+        event.context = build_ui_context()
+        Events.emit("input", event)
     end
 
     Events.emit("tick", { entity = G_player })

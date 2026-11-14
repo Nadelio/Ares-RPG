@@ -66,13 +66,15 @@ function love.keypressed(key, scancode, isrepeat)
 
     --? unmatched keys are still queued so mods can react to raw keys
     table.insert(queue, {
+        type = "keypressed",
         key = combo_string(key, modifiers),
         actions = matched,
     })
 end
 
 function love.keyreleased(key, scancode)
-    for _, state in pairs(states) do
+    local released = {}
+    for action, state in pairs(states) do
         if state.held_keys[key] then
             state.held_keys[key] = nil
             state.held_count = state.held_count - 1
@@ -82,15 +84,39 @@ function love.keyreleased(key, scancode)
                 state.held_count = 0
                 state.pressed = false
                 state.just_released = true
+                released[action] = true
             end
         end
     end
+    table.insert(queue, { type = "keyreleased", actions = released })
+end
+
+function love.textinput(text)
+    table.insert(queue, { type = "textinput", text = text, actions = {} })
+end
+
+function love.mousemoved(x, y, dx, dy)
+    local event = { type = "mousemoved", x = x, y = y, dx = dx, dy = dy, actions = {} }
+    if queue[#queue] and queue[#queue].type == "mousemoved" then
+        queue[#queue] = event
+    else
+        table.insert(queue, event)
+    end
+end
+
+function love.mousepressed(x, y, button)
+    table.insert(queue, { type = "mousepressed", x = x, y = y, button = button, actions = {} })
+end
+
+function love.mousereleased(x, y, button)
+    table.insert(queue, { type = "mousereleased", x = x, y = y, button = button, actions = {} })
 end
 
 function love.focus(focused)
     if focused then
         return
     end
+    queue = { { type = "focuslost", actions = {} } }
 
     --? release everything on when player clicks off game so actions cannot remain stuck
     for _, state in pairs(states) do

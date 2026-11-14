@@ -156,6 +156,10 @@ local defaults = {
     { name = "ui_right", events = { { key = "right" } } },
     { name = "ui_accept", events = { { key = "e" }, { key = "return" } } },
     { name = "ui_cancel", events = { { key = "q" }, { key = "escape" } } },
+    { name = "ui_next", events = { { key = "tab" } } },
+    { name = "ui_backspace", events = { { key = "backspace" } } },
+    { name = "ui_submit", events = { { key = "return" } } },
+    { name = "ui_close", events = { { key = "escape" } } },
 
     { name = "interact", events = { { key = "e" } } },
     { name = "inventory_toggle", events = { { key = "i" } } },
