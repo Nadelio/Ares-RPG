@@ -2,7 +2,7 @@ local Registry = require("core.registry")
 
 local Loader = {}
 Loader.loaded_mods = {}
-Loader.CORE_VERSION = "0.6.0" -- alpha/pre-release #6
+Loader.CORE_VERSION = "0.0.0-alpha.6" -- alpha/pre-release #6
 
 local function parse_semver(version)
     if type(version) ~= "string" then
