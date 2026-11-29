@@ -55,6 +55,7 @@ function InventorySystem.init(Events, world, map, logger)
         item.owner_id = entity.id
         entity.stats.current.capacity = entity.stats.current.capacity + item.size
         clamp_selected_slot(entity)
+        e.inventory_changed = true
 
     end, 100)
 
@@ -83,6 +84,7 @@ function InventorySystem.init(Events, world, map, logger)
         item.owner_id = nil
         entity.stats.current.capacity = entity.stats.current.capacity - item.size
         e.item = item
+        e.inventory_changed = true
         clamp_selected_slot(entity)
 
     end, 100)
@@ -135,6 +137,7 @@ function InventorySystem.init(Events, world, map, logger)
         end
 
         e.item = item
+        e.inventory_changed = true
 
         if item.equipped then
             Events.emit("inventory_unequip", {
@@ -186,6 +189,7 @@ function InventorySystem.init(Events, world, map, logger)
             return
         end
 
+        e.item = item
         if item.consumable then
             ItemEffectSystem.trigger(Events, item, "on_equip", {
                 item = item,
@@ -199,6 +203,7 @@ function InventorySystem.init(Events, world, map, logger)
                 index = index,
                 map = map,
             })
+            e.inventory_changed = true
             return
         end
 
@@ -212,6 +217,7 @@ function InventorySystem.init(Events, world, map, logger)
         end
 
         item.equipped = true
+        e.inventory_changed = true
         item.assigned_slot = slot
         entity.stats.equipment = entity.stats.equipment or {}
         entity.stats.equipment[slot] = item
@@ -241,6 +247,8 @@ function InventorySystem.init(Events, world, map, logger)
             return
         end
 
+        e.item = item
+        e.inventory_changed = true
         item.equipped = false
         local assigned_slot = item.assigned_slot
         item.assigned_slot = nil

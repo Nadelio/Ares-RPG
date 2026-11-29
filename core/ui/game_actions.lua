@@ -38,6 +38,7 @@ function Actions.transfer(context)
         table.insert(player.inventory.items, item)
         item.dropped, item.owner_id = false, player.id
         player.stats.current.capacity = player.stats.current.capacity + item.size
+        context.events.emit("inventory_transfer", { entity = player, item = item, container = chest, direction = "from" })
     else
         local index = Actions.clamp(player.ui.selected_slot, #player.inventory.items)
         local item = player.inventory.items[index]
@@ -49,6 +50,7 @@ function Actions.transfer(context)
         table.insert(chest_items, item)
         item.owner_id = nil
         player.stats.current.capacity = player.stats.current.capacity - item.size
+        context.events.emit("inventory_transfer", { entity = player, item = item, container = chest, direction = "to" })
     end
     Actions.clamp_inventory(player)
 end

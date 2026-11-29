@@ -21,11 +21,12 @@ function CoinSystem.init(Events, world, map, logger)
                 entry.turn,
                 entry.data.entity,
                 entry.data.value,
-                entry.data.value
+                entry.data.total
             )
         end, {
             entity = e.target.name,
-            value  = e.value
+            value = e.value or 1,
+            total = StatSystem.get(e.target.stats, "coins"),
         })
     end, -100)
 end

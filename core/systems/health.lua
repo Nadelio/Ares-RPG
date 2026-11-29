@@ -11,10 +11,9 @@ function HealthSystem.init(Events, world, map, logger)
             return
         end
 
-        entity.stats.current.health = math.max(
-            0,
-            (entity.stats.current.health or StatSystem.get(entity.stats, "health")) - amount
-        )
+        local previous_health = entity.stats.current.health or StatSystem.get(entity.stats, "health")
+        entity.stats.current.health = math.max(0, previous_health - amount)
+        local applied_amount = previous_health - entity.stats.current.health
 
         if entity.stats.current.health <= 0 and not entity.dead then
             entity.dead = true
@@ -30,6 +29,8 @@ function HealthSystem.init(Events, world, map, logger)
                 cause = cause or "attack",
             })
         end
+
+        return applied_amount
     end
 
     Events.on("attack", function(e)
@@ -43,7 +44,7 @@ function HealthSystem.init(Events, world, map, logger)
         if e.cancelled then
             return
         end
-        apply_damage(e.target, e.amount or 0, e.source, e.cause)
+        e.applied_amount = apply_damage(e.target, e.amount or 0, e.source, e.cause)
     end, 100)
 
     Events.on("death", function(e)
@@ -115,14 +116,16 @@ function HealthSystem.init(Events, world, map, logger)
         end
 
         if amount < 0 then
-            apply_damage(entity, -amount, e.source or e.healer or e.actor, e.cause or "damage")
+            e.applied_amount = -(apply_damage(entity, -amount, e.source or e.healer or e.actor, e.cause or "damage") or 0)
             return
         end
 
+        local previous_health = entity.stats.current.health or 0
         entity.stats.current.health = math.min(
             StatSystem.get(entity.stats, "health"),
-            (entity.stats.current.health or 0) + amount
+            previous_health + amount
         )
+        e.applied_amount = entity.stats.current.health - previous_health
 
     end, 100)
 
