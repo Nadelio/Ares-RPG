@@ -69,12 +69,15 @@ Available colours are in `core.render.colors`: `red`, `orange`, `yellow`, `green
 
 ```lua
 local Item         = Registry.resolve("components", "item")
-local RarityColors = require("core.render.raritycolors")
 
 local sword = Item.new({
     name        = "Iron Sword",
     description = "A simple iron sword.",
-    rarity      = RarityColors.uncommon,
+    rarity      = "uncommon",
+    item_type   = "weapon",
+    range       = { 1, 1 },
+    accuracy    = 100,
+    atk_speed   = 0,
     size        = 1,
     bonuses     = { attack = 3 },
 })
@@ -84,9 +87,15 @@ local sword = Item.new({
 |---|---|---|
 | `name` | `"Unknown Item"` | Display name |
 | `description` | `""` | Tooltip or flavour text |
-| `rarity` | `"cursed"` | A value from `core.render.raritycolors` |
+| `rarity` | `"cursed"` | A rarity key from `core.render.raritycolors` |
 | `size` | `1` | How many capacity slots the item occupies |
 | `bonuses` | `{}` | Stat additions/subtractions applied when the item is equipped |
+| `item_type` | `nil` | Equipment slot category, such as `"weapon"` or `"ring"` |
+| `equipment_slots` | `{}` | Alternative eligible slots, overrides slot selection from `item_type` |
+| `range`, `accuracy`, `atk_speed` | `{ 1, 1 }`, `100`, `0` for weapons | Weapon range, hit chance, and turn cooldown |
+
+See [Custom Items](./core/custom_items.md) for slot capacities, matchup tags,
+and triggers, and [Combat for Mods](./core/combat.md) for weapon behavior.
 
 Available rarities are in `core.render.raritycolors`: `common`, `uncommon`, `rare`, `epic`, `legendary`, `cursed`. Items with the `cursed` rarity render in italics automatically. (Custom rarities can be added)
 
@@ -221,14 +230,14 @@ if HealthSystem.is_alive(entity) then
 end
 ```
 
-To deal damage or heal, emit the appropriate event rather than modifying `stats.current.health` directly:
+To deal fixed damage or heal, emit the appropriate event rather than modifying `stats.current.health` directly:
 
 ```lua
 -- Deal damage
-Events.emit("attack", {
+Events.emit("damage", {
     target   = entity,
-    attacker = source_entity,  -- optional
-    damage   = 5,
+    source   = source_entity,  -- optional
+    amount   = 5,
 })
 
 -- Heal
@@ -238,7 +247,9 @@ Events.emit("heal", {
 })
 ```
 
-`HealthSystem` will clamp health to `[0, max]` and emit `death` automatically if health reaches zero.
+`HealthSystem` clamps damage at zero health and healing at maximum health, and
+emits `death` when damage first reaches zero. For a weapon attack, emit
+`attack` with `attacker` and `target`, core calculates its damage.
 
 ### InventorySystem via events
 
@@ -296,17 +307,18 @@ local my_chest = Chest.new({ x = 8, y = 4 })
 map:add_object(my_chest)
 ```
 
-A chest is an `object` with `collides = true`, a `loot_table` component, and an `interactable` that opens the chest inventory UI when the player interacts with it. The `loot_table.valid_items` table is empty by default, pass in a table of items to it in your mod to define what the chest can contain.
+A chest is an `object` with `collides = true`, a `loot_table` component, and an `interactable` that opens the chest inventory UI when the player interacts with it. The core chest supplies a list of item prefabs in `loot_table.valid_items` and generates loot the first time it is opened. A mod can replace that list with its own item prefabs.
 
 To pre-fill a chest's inventory directly:
 
 ```lua
-local item = Item.new({ name = "Gold Coin", rarity = RarityColors.common, size = 1, bonuses = {} })
+local item = Item.new({ name = "Gold Coin", rarity = "common", size = 1, bonuses = {} })
 table.insert(my_chest.loot_table.inventory.items, item)
 ```
 
 > [!NOTE]
-> The `loot_table` system that automatically rolls items into `valid_items` is still WIP. For now, inserting into `loot_table.inventory.items` directly is the supported way to pre-fill a container. (THIS METHOD WILL BE DEPRECIATED LATER)
+> Set `my_chest.first_open = false` if the pre-filled items should be the
+> entire contents. Otherwise the first opening also generates random loot.
 
 ---
 
@@ -352,6 +364,8 @@ end)
 ## Table of Contents
 
 - [Custom Items](./core/custom_items.md)
+- [Combat for Mods](./core/combat.md)
+- [Custom Status Effects](./core/custom_status_effects.md)
 - [Custom Stats](./core/custom_stats.md)
 - [Custom Rarities](./core/custom_rarities.md)
 - [Custom Classes](./core/custom_classes.md)

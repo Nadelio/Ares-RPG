@@ -55,6 +55,7 @@ function InventorySystem.init(Events, world, map, logger)
         item.owner_id = entity.id
         entity.stats.current.capacity = entity.stats.current.capacity + item.size
         clamp_selected_slot(entity)
+        e.inventory_changed = true
 
     end, 100)
 
@@ -83,6 +84,7 @@ function InventorySystem.init(Events, world, map, logger)
         item.owner_id = nil
         entity.stats.current.capacity = entity.stats.current.capacity - item.size
         e.item = item
+        e.inventory_changed = true
         clamp_selected_slot(entity)
 
     end, 100)
@@ -135,6 +137,7 @@ function InventorySystem.init(Events, world, map, logger)
         end
 
         e.item = item
+        e.inventory_changed = true
 
         if item.equipped then
             Events.emit("inventory_unequip", {
@@ -182,10 +185,11 @@ function InventorySystem.init(Events, world, map, logger)
         local index = e.index
         local item = entity.inventory.items[index]
         local map = e.map --? used for if cursed item gets equipped that has negative carry capacity, so entity is forced to drop something (if capacity is overfilled)
-        if item.equipped then
+        if not item or item.equipped then
             return
         end
 
+        e.item = item
         if item.consumable then
             ItemEffectSystem.trigger(Events, item, "on_equip", {
                 item = item,
@@ -199,10 +203,24 @@ function InventorySystem.init(Events, world, map, logger)
                 index = index,
                 map = map,
             })
+            e.inventory_changed = true
+            return
+        end
+
+        local Stats = Registry.resolve("components", "stats")
+        local slot = Stats.find_available_equipment_slot(entity.stats, item)
+
+        if not slot then
+            e.cancelled = true
+            e.reason = "No available equipment slot"
             return
         end
 
         item.equipped = true
+        e.inventory_changed = true
+        item.assigned_slot = slot
+        entity.stats.equipment = entity.stats.equipment or {}
+        entity.stats.equipment[slot] = item
 
         StatSystem.equip(entity.stats, item)
 
@@ -229,7 +247,23 @@ function InventorySystem.init(Events, world, map, logger)
             return
         end
 
+        e.item = item
+        e.inventory_changed = true
         item.equipped = false
+        local assigned_slot = item.assigned_slot
+        item.assigned_slot = nil
+
+        if assigned_slot and entity.stats.equipment then
+            entity.stats.equipment[assigned_slot] = nil
+        else
+            entity.stats.equipment = entity.stats.equipment or {}
+            for slot, equipped in pairs(entity.stats.equipment) do
+                if equipped == item then
+                    entity.stats.equipment[slot] = nil
+                    break
+                end
+            end
+        end
 
         StatSystem.unequip(entity.stats, item)
 

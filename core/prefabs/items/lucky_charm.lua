@@ -5,5 +5,7 @@ return ItemPrefab.define("lucky_charm", {
     description = "A trinket that seems to bend fortune slightly.",
     rarity = "uncommon",
     glyph = "*",
+    item_type = "necklace",
+    item_subtype = "charm",
     bonuses = { luck = 1 },
 })

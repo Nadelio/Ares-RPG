@@ -5,5 +5,7 @@ return ItemPrefab.define("mouthguard", {
     description = "A battered guard that helps you keep your footing.",
     rarity = "common",
     glyph = "[",
+    item_type = "face",
+    item_subtype = "guard",
     bonuses = { defense = 1 },
 })

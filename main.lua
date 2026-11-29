@@ -14,29 +14,22 @@ local UIRenderer = require("core.render.ui_renderer")
 
 local loaded_mods = {}
 
+-- TODO: expand combat presets and enemy variety
 -- TODO: [WIP] class system
     -- TODO: Add weapon/armor advantage/disadvantage
     --? [TEST] enemy advantage/disadvantage
     --? [TEST] weapons/armor advantage/disadvantage
     --? [TEST] unlocked skills, interactions, spells, etc
-
--- TODO: combat system enhancements and enemies
-    --? Death state for both the player and npcs/enemies
-        --? Can't move and gain a new interaction to view their inventory like a chest
-    --? Add weapon/armor advantage/disadvantage to combat resolution
-    --? Add interaction and combat radius highlights
-    --? Add concrete status effects and items that apply them
-
--- TODO: save system (serialize game state)
 -- TODO: implement all base stats (for combat and looting)
     --? Need to modify loot tables to bias towards higher rarity items
     --? Need to mess with the rarity colors stuff and make it part of the Item component as an enum
 
--- TODO: spell/skill/action menu (only available if >1 spell/skill/action)
-
--- TODO: Rework UI and input systems so they don't need hard-coded inputs for every new UI widget
-
+-- TODO: save system (serialize game state)
 -- TODO: Make player and enemy prefabs
+
+--? Probably should also refactor core.systems.input to more cleanly work with all game states under the hood
+
+-- TODO: spell/skill/action menu (only available if >1 spell/skill/action)
 
 -- TODO: [BUG] On Linux and MacOS releases, window scale is backwards, solution: "render to an offscreen canvas"
     --? love.graphics.newCanvas(), love.graphics.setCanvas()
@@ -45,7 +38,6 @@ local loaded_mods = {}
 
 -- TODO: Main/Start menu, start-up glitch effect (see ./ideas.md)
 -- TODO: Pause/Exit menu (for when in a game)
---? Probably should also refactor core.systems.input to more cleanly work with certain game states
 
 G_logger = {}
 G_map = {}
@@ -134,19 +126,20 @@ function love.draw()
 end
 
 function love.update(dt)
-    local key = Input.poll()
+    local event = Input.poll()
 
-    if key then
-        Events.emit("input", {
-            key = key,
-            entity = G_player
-        })
+    if event then
+        event.entity = G_player
+        event.context = build_ui_context()
+        Events.emit("input", event)
     end
 
     Events.emit("tick", { entity = G_player })
 
     screen = Renderer.build(G_world, G_map, G_player.turn_preview, G_player.position, G_player.ui.selected_tile)
     ui = UIRenderer.build(build_ui_context(), G_settings)
+
+    Input.end_frame()
 end
 
 function love.quit()

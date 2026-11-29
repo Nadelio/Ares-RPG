@@ -2,6 +2,7 @@ local TileStyles = require("core.render.tile_styles")
 local Colors = require("core.render.colors")
 local RarityColors = require("core.render.raritycolors")
 local Sprites = require("core.render.sprites")
+local Combat = require("core.systems.combat")
 
 local Renderer = {}
 
@@ -45,6 +46,7 @@ function Renderer.build(world, map, preview, player_pos, cursor_direction)
     for i in ipairs(buffer) do buffer[i] = nil end
 
     local cursor_key = nil
+    local min_range, max_range = Combat.get_range(world.player)
 
     if cursor_direction then
         local dx = cursor_direction.x - 2
@@ -150,6 +152,14 @@ function Renderer.build(world, map, preview, player_pos, cursor_direction)
                 segment.invert = true
             end
 
+            local distance = math.abs(x - player_pos.x) + math.abs(y - player_pos.y)
+            if world.player and distance >= min_range and distance <= max_range then
+                local target = entity_map[key] or object_map[key]
+                segment.bg = target and target.stats and not target.dead
+                    and Colors.red
+                    or Colors.cursor
+            end
+
             line[#line + 1] = segment
         end
 
@@ -192,6 +202,11 @@ local function draw_sprites(buffer, settings)
 
             if segment.invert then
                 love.graphics.setColor(Colors.cursor[1], Colors.cursor[2], Colors.cursor[3], 0.4)
+                love.graphics.rectangle("fill", drawX, drawY, cell, cell)
+            end
+
+            if segment.bg and not segment.invert then
+                love.graphics.setColor(segment.bg[1], segment.bg[2], segment.bg[3], 0.22)
                 love.graphics.rectangle("fill", drawX, drawY, cell, cell)
             end
         end

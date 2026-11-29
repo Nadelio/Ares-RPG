@@ -17,7 +17,7 @@ function MySystem.init(Events, world, map, logger)
 end
 ```
 
-It is the same instance used by all core systems, and its contents are written to `saves/core.log` when the game shuts down. Because it is shared, any entries your mod adds will appear alongside core entries in the same log file, sorted by turn order.
+It is the same instance used by all core systems, and its contents are written to `saves/demo.log` in the Love2D save directory when the game shuts down. Because it is shared, any entries your mod adds will appear alongside core entries in insertion order. The action number increases for each log entry, not each game turn.
 
 ---
 

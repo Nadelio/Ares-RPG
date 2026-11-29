@@ -21,6 +21,7 @@ function Initializer.init(Events, world, map, logger)
     local InteractionSystem = Registry.resolve("systems", "interaction")
     local StatusSystem = Registry.resolve("systems", "status")
     local RegenerationSystem = Registry.resolve("systems", "regeneration")
+    local CoinSystem = Registry.resolve("systems", "coin_add")
 
     Events.on("interact", function(e)
 
@@ -28,14 +29,6 @@ function Initializer.init(Events, world, map, logger)
         local actor = e.actor
 
         if not target then
-            return
-        end
-
-        local dx = math.abs(actor.position.x - target.position.x)
-        local dy = math.abs(actor.position.y - target.position.y)
-
-        if dx > 1 or dy > 1 then
-            e.cancelled = true
             return
         end
 
@@ -70,6 +63,7 @@ function Initializer.init(Events, world, map, logger)
     HealthSystem.init(Events, world, map, logger)
     StatusSystem.init(Events, world, map, logger)
     RegenerationSystem.init(Events, world, map, logger)
+    CoinSystem.init(Events, world, map, logger)
     LevelSystem.init(Events, world, map, logger)
     LoggerSystem.init(Events, world, map, logger)
     InventorySystem.init(Events, world, map, logger)

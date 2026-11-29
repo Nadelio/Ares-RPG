@@ -208,7 +208,7 @@ Key | Default | Description
 `corner` | UI atlas cell `(1, 1)` | The top-left corner, the other three corners reuse it rotated clockwise in 90 degree steps
 `edge` | UI atlas cell `(0, 1)` | The left edge, the other edges reuse it rotated clockwise. Single-row or single-column panels are drawn entirely from edges
 `fill` | UI atlas cell `(1, 0)` | Tiles the panel interior, leave `nil` to let the widget's `background` color show through instead
-`title_edge` | UI atlas cell `(2, 0)` | The left title cap; the right cap reuses it rotated 180 degrees. Caps occupy the cells immediately outside the title fill
+`title_edge` | UI atlas cell `(2, 0)` | The left title cap, the right cap reuses it rotated 180 degrees. Caps occupy the cells immediately outside the title fill
 `title_fill` | UI atlas cell `(2, 1)` | Tiles behind the title text and its surrounding spaces, replacing the ordinary top edge beneath the lettering
 
 The defaults use `assets/textures/atlas_ui_16px.png`. Titles are detected as

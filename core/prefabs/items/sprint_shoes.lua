@@ -5,5 +5,7 @@ return ItemPrefab.define("sprint_shoes", {
     description = "Light shoes built for reckless route changes.",
     rarity = "rare",
     glyph = "[",
+    item_type = "shoe",
+    item_subtype = "shoes",
     bonuses = { movement = 1 },
 })

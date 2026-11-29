@@ -102,7 +102,9 @@ function Wanderer.new(data)
         }
     })
 
-    dynobj.stats = Stats.new({ health = 1, movement = 1 })
+    dynobj.stats = Stats.new({ health = 1, movement = 1, defense = 0, attack = 1 })
+    dynobj.enemy_tag = "humanoid"
+    dynobj.enemy_tags = { "humanoid" }
 
     --? Loot the wanderer can carry; generated when its inventory is
     --? opened like a chest (e.g. once the death state allows looting).
@@ -136,6 +138,9 @@ end
 
 UI.register("dialog_box_wanderer", {
     order = 115, -- order is arbitrary, pretty much is just the order in which things are drawn
+    title = "Wanderer",
+    width = 24,
+    height = 7,
     position = function(_, widget, widgets)
         return UI.left_column_x(widget), UI.below(widgets, "controls")
     end,
@@ -150,13 +155,13 @@ UI.register("dialog_box_wanderer", {
 
         return ui.dialog_box_open
     end,
-    build = function(context)
-        return UI.box("Wanderer", 24, 7, {
-            {
-                { text = context.player.ui.dialog_msg, color = Colors.reset }
-            }
-        })
-    end,
+    children = {
+        {
+            type = "text",
+            text = function(context) return context.player.ui.dialog_msg end,
+            color = Colors.reset,
+        },
+    },
 })
 
 Registry.register("prefabs", "wanderer", Wanderer)

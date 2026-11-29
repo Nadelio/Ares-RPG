@@ -5,5 +5,10 @@ return ItemPrefab.define("rusty_sword", {
     description = "A dependable blade for a new wanderer.",
     rarity = "common",
     glyph = ")",
+    item_type = "weapon",
+    item_subtype = "sword",
     bonuses = { attack = 2 },
+    tags = { "weapon", "blade" },
+    advantage_tags = { "undead" },
+    disadvantage_tags = { "automaton" },
 })

@@ -472,6 +472,7 @@ function ClassSystem.init(Events, world, map, logger)
 
 		state.pending_stat_choices = state.pending_stat_choices - amount
 		ClassSystem.refresh_progression(entity)
+		e.stat_applied = true
 	end, 100)
 
 	local function learn_ability(entity, ability_id, source_key, learned_key, pending_key)
@@ -571,7 +572,13 @@ function ClassSystem.init(Events, world, map, logger)
 		end
 
 		if class_id and entity.stats and not entity.class_state then
-			ClassSystem.assign(entity, class_id, Events)
+			local state = ClassSystem.assign(entity, class_id, Events)
+			if logger then
+				logger:add("class_assign", function(entry)
+					return string.format("[Action %d] CLASS %s became %s",
+						entry.turn, entry.data.entity, entry.data.class)
+				end, { entity = entity.name or "Unknown", class = state.name })
+			end
 		end
 	end
 end

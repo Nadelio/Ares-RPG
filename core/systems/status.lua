@@ -23,6 +23,10 @@ function StatusSystem.init(Events, world, map, logger)
             e.cancelled = true
             return
         end
+        if e.target.dead then
+            e.cancelled = true
+            return
+        end
 
         local incoming = StatusEffect.new(e.effect)
         incoming.source_id = incoming.source_id or (e.source and e.source.id)

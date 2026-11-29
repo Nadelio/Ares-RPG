@@ -96,12 +96,6 @@ local function is_valid_target(brain, world, other)
     return false
 end
 
-local function entities_at(world, x, y)
-    return world:query(function(e)
-        return e.position and e.position.x == x and e.position.y == y
-    end)
-end
-
 local function nearest_target(entity, brain, world)
     local best, best_dist = nil, math.huge
     for _, other in ipairs(world:get_all()) do
@@ -117,17 +111,15 @@ local function nearest_target(entity, brain, world)
 end
 
 local function goal_attack_adjacent(entity, brain, world, map, Events)
-    local DIRS = { {0,-1}, {0,1}, {-1,0}, {1,0} }
-    local x, y = entity.position.x, entity.position.y
-    for _, d in ipairs(DIRS) do
-        for _, target in ipairs(entities_at(world, x + d[1], y + d[2])) do
-            if is_valid_target(brain, world, target) then
-                Events.emit("attack", {
-                    attacker = entity,
-                    target   = target,
-                })
-                return true
-            end
+    local Combat = Registry.resolve("systems", "combat")
+    for _, target in ipairs(world:get_all()) do
+        if target ~= entity and is_valid_target(brain, world, target)
+            and Combat.can_attack(entity, target) then
+            Events.emit("attack", {
+                attacker = entity,
+                target = target,
+            })
+            return true
         end
     end
     return false

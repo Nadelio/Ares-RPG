@@ -5,5 +5,7 @@ return ItemPrefab.define("cardsharp_vest", {
     description = "More pockets than protection, but still some protection.",
     rarity = "common",
     glyph = "[",
+    item_type = "chest",
+    item_subtype = "vest",
     bonuses = { defense = 1 },
 })

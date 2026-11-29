@@ -12,30 +12,58 @@ Parameters: None
 
 ## InputSystem
 ### `input`
-This event is emitted on every keypressed event in Love2D\
+This event is emitted once per update for each queued keypressed event in Love2D\
 Parameters:
-- `key`, the key pressed
+- `key`, the raw key combo pressed (e.g. `"e"`, `"ctrl+z"`)
+- `actions`, a set of input action names the keypress matched (e.g. `e.actions["interact"] == true`), as registered in `core.input_map` (see [Custom Inputs/Keybinds](../core/custom_inputs.md))
 - `entity`, the entity that should be affected by keypress (by default this is the player)
 
 ## HealthSystem
 ### `death`
-This event is emitted whenever an entity with the `stats` component has `current.health == 0`\
+Emitted when attack or direct damage first reduces an entity's health to zero.
+The entity is marked dead before the event, core then prepares searchable remains.\
 Parameters:
 - `entity`, the entity that died
-- `killer`, the attacking entity responsible for the kill when death was caused by an `attack` event
+- `killer` and `attacker`, the attack's attacker or the `damage` event's `source` when supplied
+- `damage`, the amount that caused death
+- `cause`, such as `"attack"` or `"poison"`
+
+The built-in poison status passes a `source_id` number as its damage source,
+so `killer`/`attacker` are not necessarily entity tables.
 
 ### `heal`
-This event is emitted whenever an entity with the `stas` component increases in health (except for a stat bonus increase)\
+Request healing for an entity with stats. The result is capped at maximum
+health, healing does not clear a death flag. A negative amount is treated as
+damage.\
 Parameters:
 - `target`, the entity receiving healing
 - `amount`, the amount of health the entity is healing, defaults to `0`
 
-### `attack`
-This event is emitted whenever an entity with the `stats` component decreases in health (except for a stat bonus decrease)\
+### `damage`
+Apply direct damage without an attack roll, range check, or weapon cooldown.
+The health handler ignores non-positive amounts and emits `death` if needed.\
 Parameters:
 - `target`, the entity taking damage
-- `attacker`, the entity dealing the damage when known
-- `damage`, the amount of damage the entity is taking, defaults to `0`
+- `amount`, the damage amount
+- `source`, the source passed through as the killer on death (optional)
+- `cause`, a cause string (optional)
+
+## CombatSystem
+### `attack`
+Request an attack. The combat handler at priority `200` cancels invalid
+attacks or calculates the following fields. Health applies total damage at
+`100`, then item `on_hit` triggers run at `50`. A valid miss is not cancelled.\
+Inputs:
+- `attacker`, the attacking entity
+- `target`, the defending entity
+
+Outputs for valid attacks:
+- `hit_count`, number of hits produced by accuracy
+- `damage_per_hit`, calculated damage for one hit, even on a miss
+- `damage`, total damage (`hit_count * damage_per_hit`)
+
+An input `damage` value is overwritten by core combat. See
+[Combat for Mods](../core/combat.md) for range, cooldown, accuracy, and modifiers.
 
 ## InventorySystem
 ### `inventory_add`
@@ -74,18 +102,36 @@ Parameters:
 - `map`, the current game map
 
 ### `inventory_equip`
-This event is emitted whenever an entity equips an item from their inventory. The item's stat modifiers are applied and it is added to the entity's equipped item list.\
+Attempt to equip an item from an inventory. If no eligible slot is free, the
+event is cancelled with `reason = "No available equipment slot"`. A
+consumable instead runs its `on_equip` trigger and is removed.\
 Parameters:
 - `entity`, the entity equipping the item
 - `index`, the inventory slot containing the item
 - `map`, the current game map (optional, currently reserved for carry-capacity checks)
 
 ### `inventory_unequip`
-This event is emitted whenever an entity unequips an equipped item. The item's stat modifiers are removed and it is removed from the equipped item list.\
+Unequip an item, remove its bonuses, and release its equipment slot.\
 Parameters:
 - `entity`, the entity unequipping the item
 - `index`, the inventory slot containing the item
 - `map`, the current game map (optional, currently reserved for carry-capacity checks)
+
+See [Creating Custom Items](../core/custom_items.md#equipment-slots) for slot
+families, selection, and trigger contexts.
+
+## StatusSystem
+### `status_apply`
+Apply or refresh status data. Parameters are `target`, optional `source`, and
+`effect`. Missing targets/effects and dead targets cause cancellation. On
+success, `effect` is replaced with the stored status and `status_applied` is
+emitted.
+
+### `status_applied`, `status_turn`, `status_removed`
+Lifecycle notifications carry `target` and `effect`, `status_applied` also
+carries `source` when supplied. `status_turn` runs during `turn_end` before
+duration is decremented, `status_removed` follows expiration. See
+[Custom Status Effects](../core/custom_status_effects.md).
 
 ## MovementSystem
 > [!NOTE]
@@ -101,10 +147,10 @@ Parameters:
 - `cancelled`, whether movement has been cancelled (optional)
 
 ## InteractionSystem
-> [!NOTE]
-> This is currently not an system separate from anything, it lives purely in [main.lua](main.lua) and as Events
 ### `interact`
-This event is emitted whenever an entity interacts with an interactable in the world\
+Attempt an interaction with a target. Non-attack interactions require an
+adjacent tile, eligible attacks may use weapon range. Multiple valid choices
+may open an interaction menu and set `pending`.\
 Parameters:
 - `actor`, the entity that is interacting
 - `target`, the interactable the `actor` is interacting with

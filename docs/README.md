@@ -38,6 +38,19 @@ I'd suggest following the [Semantic Versioning Guidelines](https://semver.org/) 
 
 The `dependencies` table is an array of mod IDs (as strings).
 
+Mod manifests can also declare dependency version ranges using keys:
+
+```lua
+dependencies = {
+    core = { "0.0.0", "0.4.1" }, -- minimum and optional maximum core versions
+    foo = { "1.0.0", "2.0.0" },
+}
+```
+
+The core dependency is reserved for compatibility with Ares itself. The `core` field uses
+`{ minimum, maximum }`; `maximum` is optional, and named constraints may also use
+`{ min = "1.0.0", max = "2.0.0" }`. Ranged dependency tables do not change loading order.
+
 The `disabled` is a boolean field that tells the mod loader to ignore your mod if its value is `true`
 
 The `init` function is a function that takes no parameters, and returns nothing. It is purely used as a post-load setup function, please don't use it to inject malware, thanks \<3
@@ -70,6 +83,7 @@ For further reading, navigate to the [Ares ECS Framework](./ecs_framework.md), [
 - [Extending Existing Content](./extending_content.md)
 - [Working With `core` Content](./integrating_with_core.md)
     - [Custom Items](./core/custom_items.md)
+    - [Combat for Mods](./core/combat.md)
     - [Custom Status Effects](./core/custom_status_effects.md)
     - [Custom Stats](./core/custom_stats.md)
     - [Custom Rarities](./core/custom_rarities.md)

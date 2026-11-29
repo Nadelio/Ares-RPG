@@ -5,5 +5,7 @@ return ItemPrefab.define("weighted_wraps", {
     description = "Cloth wraps packed with enough heft to sting.",
     rarity = "common",
     glyph = ")",
+    item_type = "arm",
+    item_subtype = "wraps",
     bonuses = { attack = 2 },
 })
