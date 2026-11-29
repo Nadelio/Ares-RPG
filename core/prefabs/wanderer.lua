@@ -102,7 +102,9 @@ function Wanderer.new(data)
         }
     })
 
-    dynobj.stats = Stats.new({ health = 1, movement = 1 })
+    dynobj.stats = Stats.new({ health = 1, movement = 1, defense = 0, attack = 1 })
+    dynobj.enemy_tag = "humanoid"
+    dynobj.enemy_tags = { "humanoid" }
 
     --? Loot the wanderer can carry; generated when its inventory is
     --? opened like a chest (e.g. once the death state allows looting).

@@ -32,14 +32,6 @@ function Initializer.init(Events, world, map, logger)
             return
         end
 
-        local dx = math.abs(actor.position.x - target.position.x)
-        local dy = math.abs(actor.position.y - target.position.y)
-
-        if dx > 1 or dy > 1 then
-            e.cancelled = true
-            return
-        end
-
         e.events = Events
 
         local interactions = InteractionSystem.get_valid_interactions(target, e)

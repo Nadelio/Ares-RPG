@@ -529,8 +529,41 @@ local function item_detail_children(item)
         { text = tostring(item.size or 0), color = Colors.blue }
     ))
 
+    if item.item_type or #((item.equipment_slots or {})) > 0 then
+        local Stats = Registry.resolve("components", "stats")
+        local slots = Stats.resolve_equipment_slots(item)
+        local slot_names = {}
+        local slot_counts = {}
+
+        for _, slot in ipairs(slots) do
+            local family = tostring(slot):gsub("_%d+$", "")
+            slot_counts[family] = (slot_counts[family] or 0) + 1
+        end
+
+        for family, count in pairs(slot_counts) do
+            local label = Stats.equipment_slot_names[family] or title_case(family)
+            table.insert(slot_names, count > 1 and (label .. " (" .. count .. ")") or label)
+        end
+
+        local slot_text = #slot_names > 0
+            and table.concat(slot_names, ", ")
+            or "None"
+
+        table.insert(content, segments(
+            { text = " SLOT    ", color = Colors.reset },
+            { text = slot_text, color = Colors.blue }
+        ))
+    end
+
     if item.equipped then
         table.insert(content, text(" Equipped", Colors.green))
+    end
+
+    if item.item_type == "weapon" then
+        local range = item.range or { 1, 1 }
+        table.insert(content, text((" RANGE   %d-%d"):format(range[1], range[2]), Colors.blue))
+        table.insert(content, text((" ACC     %d%%"):format(item.accuracy or 100), Colors.blue))
+        table.insert(content, text((" COOLDOWN %d turns"):format(item.atk_speed or 0), Colors.blue))
     end
 
     table.insert(content, text(" DESC"))

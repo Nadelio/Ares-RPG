@@ -2,6 +2,131 @@ local Registry = require("core.registry")
 
 local Loader = {}
 Loader.loaded_mods = {}
+Loader.CORE_VERSION = "0.6.0" -- alpha/pre-release #6
+
+local function parse_semver(version)
+    if type(version) ~= "string" then
+        return nil
+    end
+
+    version = version:match("^%s*(.-)%s*$")
+    local core_and_prerelease = version:gsub("%+.*$", "")
+    local core, prerelease = core_and_prerelease:match("^([0-9]+%.?[0-9]*%.?[0-9]*)%-?(.*)$")
+
+    if not core or core == "" then
+        return nil
+    end
+
+    local parts = {}
+    for part in core:gmatch("[0-9]+") do
+        table.insert(parts, tonumber(part))
+    end
+
+    while #parts < 3 do
+        table.insert(parts, 0)
+    end
+
+    return {
+        major = parts[1],
+        minor = parts[2],
+        patch = parts[3],
+        prerelease = prerelease ~= "" and prerelease or nil
+    }
+end
+
+local function compare_semver(left, right)
+    local left_version = type(left) == "table" and left or parse_semver(left)
+    local right_version = type(right) == "table" and right or parse_semver(right)
+
+    assert(left_version, ("Invalid semantic version '%s'"):format(tostring(left)))
+    assert(right_version, ("Invalid semantic version '%s'"):format(tostring(right)))
+
+    for _, key in ipairs({ "major", "minor", "patch" }) do
+        if left_version[key] ~= right_version[key] then
+            return left_version[key] < right_version[key] and -1 or 1
+        end
+    end
+
+    if left_version.prerelease == right_version.prerelease then
+        return 0
+    end
+
+    if not left_version.prerelease then
+        return 1
+    end
+
+    if not right_version.prerelease then
+        return -1
+    end
+
+    local left_parts = {}
+    local right_parts = {}
+
+    for part in left_version.prerelease:gmatch("[^.]+") do
+        table.insert(left_parts, part)
+    end
+
+    for part in right_version.prerelease:gmatch("[^.]+") do
+        table.insert(right_parts, part)
+    end
+
+    local length = math.max(#left_parts, #right_parts)
+
+    for index = 1, length do
+        local left_part = left_parts[index]
+        local right_part = right_parts[index]
+
+        if left_part == nil then
+            return -1
+        end
+
+        if right_part == nil then
+            return 1
+        end
+
+        if left_part ~= right_part then
+            local left_number = tonumber(left_part)
+            local right_number = tonumber(right_part)
+
+            if left_number and right_number then
+                if left_number ~= right_number then
+                    return left_number < right_number and -1 or 1
+                end
+            elseif left_number then
+                return -1
+            elseif right_number then
+                return 1
+            else
+                return left_part < right_part and -1 or 1
+            end
+        end
+    end
+
+    return 0
+end
+
+Loader.parse_semver = parse_semver
+Loader.compare_semver = compare_semver
+
+local function dependency_entries(dependencies)
+    if type(dependencies) ~= "table" then
+        return {}
+    end
+
+    local entries = {}
+
+    for index = 1, #dependencies do
+        table.insert(entries, { id = dependencies[index], constraint = nil })
+    end
+
+    for id, constraint in pairs(dependencies) do
+        if type(id) == "string" then
+            table.insert(entries, { id = id, constraint = constraint })
+        end
+    end
+
+    return entries
+end
 
 local function count_keys(tbl)
     local count = 0
@@ -57,14 +182,37 @@ local function load_manifest(mod_name, mod_root)
     manifest.id = manifest.id or mod_name
     manifest.name = manifest.name or manifest.id
     manifest.description = manifest.description or ""
+    manifest.version = manifest.version or "0.0.0"
     manifest.dependencies = manifest.dependencies or {}
     manifest.root = mod_root
 
+    assert(type(manifest.version) == "string", ("Mod '%s' version must be a string"):format(manifest.id))
+    assert(parse_semver(manifest.version), ("Mod '%s' has invalid version '%s'"):format(manifest.id, manifest.version))
     assert(type(manifest.description) == "string", ("Mod '%s' description must be a string"):format(manifest.id))
     assert(type(manifest.dependencies) == "table", ("Mod '%s' dependencies must be a table"):format(manifest.id))
 
-    for _, dependency in ipairs(manifest.dependencies) do
-        assert(type(dependency) == "string", ("Mod '%s' dependency names must be strings"):format(manifest.id))
+    for _, dependency in ipairs(dependency_entries(manifest.dependencies)) do
+        assert(type(dependency.id) == "string", ("Mod '%s' dependency names must be strings"):format(manifest.id))
+
+        if dependency.constraint ~= nil then
+            local constraint_type = type(dependency.constraint)
+            assert(
+                constraint_type == "string" or constraint_type == "table",
+                ("Mod '%s' dependency '%s' has an invalid version constraint"):format(manifest.id, dependency.id)
+            )
+
+            if constraint_type == "table" then
+                local minimum = dependency.constraint.min or dependency.constraint[1]
+                local maximum = dependency.constraint.max or dependency.constraint[2]
+
+                assert(minimum == nil or type(minimum) == "string", ("Mod '%s' dependency '%s' minimum must be a string"):format(manifest.id, dependency.id))
+                assert(maximum == nil or type(maximum) == "string", ("Mod '%s' dependency '%s' maximum must be a string"):format(manifest.id, dependency.id))
+                assert(minimum == nil or parse_semver(minimum), ("Mod '%s' dependency '%s' has invalid minimum '%s'"):format(manifest.id, dependency.id, minimum))
+                assert(maximum == nil or parse_semver(maximum), ("Mod '%s' dependency '%s' has invalid maximum '%s'"):format(manifest.id, dependency.id, maximum))
+            else
+                assert(parse_semver(dependency.constraint), ("Mod '%s' dependency '%s' has invalid version '%s'"):format(manifest.id, dependency.id, dependency.constraint))
+            end
+        end
     end
 
     return manifest
@@ -122,15 +270,21 @@ local function order_mods(mods_by_id, alias_to_id)
     end
 
     for id, manifest in pairs(mods_by_id) do
-        for _, dependency in ipairs(manifest.dependencies) do
-            local dependency_id = alias_to_id[dependency] or dependency
+        for _, dependency in ipairs(dependency_entries(manifest.dependencies)) do
+            local dependency_id = dependency.id
 
-            if not mods_by_id[dependency_id] then
-                error(("Mod '%s' depends on missing mod '%s'"):format(id, dependency))
+            if dependency_id ~= "core" then
+                dependency_id = alias_to_id[dependency_id] or dependency_id
             end
 
-            incoming[id] = incoming[id] + 1
-            table.insert(dependents[dependency_id], id)
+            if dependency_id ~= "core" then
+                if not mods_by_id[dependency_id] then
+                    error(("Mod '%s' depends on missing mod '%s'"):format(id, dependency.id))
+                end
+
+                incoming[id] = incoming[id] + 1
+                table.insert(dependents[dependency_id], id)
+            end
         end
     end
 
@@ -213,6 +367,52 @@ function Loader.load_mod_content(events, world, map, logger)
 
     for _, manifest in ipairs(order_mods(mods_by_id, alias_to_id)) do
         if not Loader.loaded_mods[manifest.id] and not manifest.disabled then
+            local core_constraint = manifest.dependencies.core
+
+            if core_constraint then
+                local minimum
+                local maximum
+
+                if type(core_constraint) == "table" then
+                    minimum = core_constraint.min or core_constraint[1]
+                    maximum = core_constraint.max or core_constraint[2]
+                else
+                    minimum = core_constraint
+                end
+
+                if minimum and compare_semver(Loader.CORE_VERSION, minimum) < 0 then
+                    error(("Mod '%s' requires core >= %s, but core is %s"):format(manifest.id, minimum, Loader.CORE_VERSION))
+                end
+
+                if maximum and compare_semver(Loader.CORE_VERSION, maximum) > 0 then
+                    error(("Mod '%s' requires core <= %s, but core is %s"):format(manifest.id, maximum, Loader.CORE_VERSION))
+                end
+            end
+
+            for _, dependency in ipairs(dependency_entries(manifest.dependencies)) do
+                if dependency.constraint and dependency.id ~= "core" then
+                    local dependency_id = alias_to_id[dependency.id] or dependency.id
+                    local dependency_manifest = mods_by_id[dependency_id]
+                    local minimum
+                    local maximum
+
+                    if type(dependency.constraint) == "table" then
+                        minimum = dependency.constraint.min or dependency.constraint[1]
+                        maximum = dependency.constraint.max or dependency.constraint[2]
+                    else
+                        minimum = dependency.constraint
+                    end
+
+                    if dependency_manifest and minimum and compare_semver(dependency_manifest.version, minimum) < 0 then
+                        error(("Mod '%s' requires dependency '%s' >= %s, but it is %s"):format(manifest.id, dependency.id, minimum, dependency_manifest.version))
+                    end
+
+                    if dependency_manifest and maximum and compare_semver(dependency_manifest.version, maximum) > 0 then
+                        error(("Mod '%s' requires dependency '%s' <= %s, but it is %s"):format(manifest.id, dependency.id, maximum, dependency_manifest.version))
+                    end
+                end
+            end
+
             require_category("components", manifest.root .. "/components")
             local mod_systems = require_category("systems", manifest.root .. "/systems")
             require_category("prefabs", manifest.root .. "/prefabs")

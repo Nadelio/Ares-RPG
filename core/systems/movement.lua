@@ -9,6 +9,10 @@ function MovementSystem.init(Events, world, map, logger)
     Events.on("move", function(e)
 
         if e.cancelled then return end
+        if e.entity.dead or (e.entity.stats and e.entity.stats.current_state == 0) then
+            e.cancelled = true
+            return
+        end
         if not e.entity or not e.entity.position then return end
 
         local x = e.entity.position.x + (e.dx or 0)

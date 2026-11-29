@@ -16,8 +16,8 @@ Events.emit("status_apply", {
     target = player,
     source = healer,
     effect = {
-        id = "regeneration",
-        name = "Regeneration",
+        id = "mod_renewal",
+        name = "Renewal",
         duration = 3,
         stacks = 1,
         max_stacks = 3,
@@ -52,18 +52,37 @@ The available status effect fields are:
 
 ---
 
+## Built-in Effects
+
+| ID | Core behavior |
+|---|---|
+| `regeneration` | On each status turn, heals `data.heal_amount` (default `1`) times stacks. |
+| `poison` | On each status turn, emits `damage` for `data.damage_amount` (default `1`) times stacks, with cause `"poison"`. |
+| `weakened` | Subtracts `1` from the affected attacker's per-hit damage while present. |
+| `strengthened` | Adds `1` to the affected attacker's per-hit damage while present. |
+
+`weakened` and `strengthened` do not scale with stacks. The built-in poison
+handler forwards the stored `source_id` as the damage event's `source` rather
+than resolving it to an entity, listeners should not assume that poison's
+`source` is an entity table. Status applications to dead targets are
+cancelled, and `heal` does not clear an entity's `dead` flag.
+
+---
+
 ## Creating the Effect System
 
-Create `regeneration.lua` inside your mod's `systems/` folder:
+Create `mod_renewal.lua` inside your mod's `systems/` folder. This example
+uses its own ID and system name so it does not duplicate the built-in
+regeneration handler:
 
 ```lua
 local Registry = require("core.registry")
 
-local RegenerationSystem = {}
+local RenewalSystem = {}
 
-function RegenerationSystem.init(Events, world, map, logger)
+function RenewalSystem.init(Events, world, map, logger)
     Events.on("status_turn", function(e)
-        if e.effect.id ~= "regeneration" then
+        if e.effect.id ~= "mod_renewal" then
             return
         end
 
@@ -77,9 +96,9 @@ function RegenerationSystem.init(Events, world, map, logger)
     end, 50)
 end
 
-Registry.register("systems", "regeneration", RegenerationSystem)
+Registry.register("systems", "mod_renewal", RenewalSystem)
 
-return RegenerationSystem
+return RenewalSystem
 ```
 
 Every status effect system follows the normal system pattern:
@@ -88,7 +107,7 @@ Every status effect system follows the normal system pattern:
 - It ignores status IDs that it does not own.
 - It registers itself with `Registry.register`.
 
-The mod loader initializes registered systems automatically. You do not need to call `RegenerationSystem.init` from `mod.lua`.
+The mod loader initializes registered systems automatically. You do not need to call `RenewalSystem.init` from `mod.lua`.
 
 ---
 
@@ -107,7 +126,7 @@ Parameters:
 
 ```lua
 Events.on("status_applied", function(e)
-    if e.effect.id ~= "regeneration" then
+    if e.effect.id ~= "mod_renewal" then
         return
     end
 
@@ -128,7 +147,7 @@ Parameters:
 
 ```lua
 Events.on("status_turn", function(e)
-    if e.effect.id ~= "regeneration" then
+    if e.effect.id ~= "mod_renewal" then
         return
     end
 
@@ -149,7 +168,7 @@ Parameters:
 
 ```lua
 Events.on("status_removed", function(e)
-    if e.effect.id ~= "regeneration" then
+    if e.effect.id ~= "mod_renewal" then
         return
     end
 
@@ -176,7 +195,7 @@ For example:
 ```lua
 -- Existing effect
 {
-    id = "regeneration",
+    id = "mod_renewal",
     duration = 2,
     stacks = 1,
     max_stacks = 3,
@@ -184,7 +203,7 @@ For example:
 
 -- Incoming effect
 {
-    id = "regeneration",
+    id = "mod_renewal",
     duration = 4,
     stacks = 2,
     max_stacks = 3,
@@ -192,7 +211,7 @@ For example:
 
 -- Updated effect
 {
-    id = "regeneration",
+    id = "mod_renewal",
     duration = 4,
     stacks = 3,
     max_stacks = 3,
@@ -216,6 +235,7 @@ local poisoned_blade = Item.new({
     name = "Poisoned Blade",
     description = "Applies poison when it hits an enemy.",
     rarity = "uncommon",
+    item_type = "weapon",
 
     triggers = {
         on_hit = {
@@ -231,7 +251,7 @@ local poisoned_blade = Item.new({
                         max_stacks = 5,
 
                         data = {
-                            damage = 1,
+                            damage_amount = 1,
                         },
                     },
                 },
@@ -255,7 +275,10 @@ In this example:
 - `source = "owner"` copies the item's owner into the event's `source` field.
 - `target = "target"` copies the entity that was hit into the event's `target` field.
 
-The item only applies the status data. A separate poison system must listen for `status_turn` and implement poison's behavior.
+The item applies status data, the built-in poison handler processes it on
+`status_turn`. Triggers run once per hit after attack damage is applied, so a
+fatal hit's status application is cancelled because the target is already
+dead. For a different status ID, implement its behavior in a custom system.
 
 Available item trigger names currently include:
 - `on_equip`

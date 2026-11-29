@@ -30,7 +30,10 @@ function InteractionSystem.get_target(world, map, actor, tile)
 
     local dx, dy = tile_offset(tile)
 
-    if not dx or (dx == 0 and dy == 0) or math.abs(dx) > 1 or math.abs(dy) > 1 then
+    local Combat = Registry.resolve("systems", "combat")
+    local _, max_range = Combat.get_range(actor)
+    max_range = math.max(1, max_range)
+    if not dx or (dx == 0 and dy == 0) or math.abs(dx) > max_range or math.abs(dy) > max_range then
         return nil
     end
 
@@ -52,7 +55,12 @@ end
 function InteractionSystem.get_valid_interactions(target, event)
     local Interactable = Registry.resolve("components", "interactable")
     local Combat = Registry.resolve("systems", "combat")
-    local interactions = Interactable.get_valid_interactions(target, event)
+    local interactions = {}
+    if event.actor and not event.actor.dead and event.actor.position and target and target.position
+        and math.abs(event.actor.position.x - target.position.x) <= 1
+        and math.abs(event.actor.position.y - target.position.y) <= 1 then
+        interactions = Interactable.get_valid_interactions(target, event)
+    end
     local has_attack = false
 
     for _, interaction in ipairs(interactions) do

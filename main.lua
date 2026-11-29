@@ -14,12 +14,7 @@ local UIRenderer = require("core.render.ui_renderer")
 
 local loaded_mods = {}
 
--- TODO: combat system enhancements and enemies
-    --? Death state for both the player and npcs/enemies
-        --? Can't move and gain a new interaction to view their inventory like a chest
-    --? Add weapon/armor advantage/disadvantage to combat resolution
-    --? Add interaction and combat radius highlights
-    --? Add concrete status effects and items that apply them
+-- TODO: expand combat presets and enemy variety
 -- TODO: [WIP] class system
     -- TODO: Add weapon/armor advantage/disadvantage
     --? [TEST] enemy advantage/disadvantage

@@ -11,6 +11,7 @@ end
 function InputSystem.init(Events, world, map, logger)
     local InteractionSystem = Registry.resolve("systems", "interaction")
     local TurnBuffer = Registry.resolve("systems", "turn_buffer")
+    local Combat = Registry.resolve("systems", "combat")
     local function context(player)
         return { player = player, events = Events, world = world, map = map, logger = logger }
     end
@@ -20,6 +21,12 @@ function InputSystem.init(Events, world, map, logger)
 
     Events.on("input", function(e)
         local player = e.entity
+        if player.dead or (player.stats and player.stats.current_state == 0) then
+            if is_action(e, "inventory_toggle") then
+                player.ui.inventory_open = not player.ui.inventory_open
+            end
+            return
+        end
         player.turn_buffer = player.turn_buffer or TurnBuffer.new()
         local ctx = e.context or context(player)
         local function preview()
@@ -50,14 +57,17 @@ function InputSystem.init(Events, world, map, logger)
             player.turn_buffer:pop()
         elseif is_action(e, "inventory_toggle") then
             player.ui.inventory_open = not player.ui.inventory_open
-        elseif is_action(e, "ui_up") then
-            player.ui.selected_tile.y = math.max(1, player.ui.selected_tile.y - 1)
-        elseif is_action(e, "ui_down") then
-            player.ui.selected_tile.y = math.min(3, player.ui.selected_tile.y + 1)
-        elseif is_action(e, "ui_left") then
-            player.ui.selected_tile.x = math.max(1, player.ui.selected_tile.x - 1)
-        elseif is_action(e, "ui_right") then
-            player.ui.selected_tile.x = math.min(3, player.ui.selected_tile.x + 1)
+        elseif is_action(e, "ui_up") or is_action(e, "ui_down")
+            or is_action(e, "ui_left") or is_action(e, "ui_right") then
+            local _, range = Combat.get_range(player)
+            range = math.max(1, range)
+            local tile = player.ui.selected_tile
+            tile.x = math.max(2 - range, math.min(2 + range, tile.x))
+            tile.y = math.max(2 - range, math.min(2 + range, tile.y))
+            if is_action(e, "ui_up") then tile.y = math.max(2 - range, tile.y - 1)
+            elseif is_action(e, "ui_down") then tile.y = math.min(2 + range, tile.y + 1)
+            elseif is_action(e, "ui_left") then tile.x = math.max(2 - range, tile.x - 1)
+            else tile.x = math.min(2 + range, tile.x + 1) end
         elseif is_action(e, "interact") then
             InteractionSystem.clear_selection(world, map)
             local target = InteractionSystem.get_target(world, map, player, player.ui.selected_tile)

@@ -5,5 +5,7 @@ return ItemPrefab.define("bone_saw", {
     description = "Sharp enough for surgery and emergencies alike.",
     rarity = "common",
     glyph = ")",
+    item_type = "weapon",
+    item_subtype = "saw",
     bonuses = { attack = 1 },
 })

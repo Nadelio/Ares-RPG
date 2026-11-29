@@ -80,7 +80,7 @@ UI.register("rename_item", {
                 return built.x, UI.below(widgets, "item_actions")
             end
         end
-        -- item_actions closes when renaming starts; take over its slot
+        -- item_actions closes when renaming starts, take over its slot
         return UI.left_of(widgets, "inventory", widget), UI.align_y_with(widgets, "inventory")
     end,
     modal = true,
@@ -135,7 +135,7 @@ Use `selected` to bind selection to gameplay state, `prefix` to customize the
 selection marker, and `prefix_color` to style it independently.
 
 A control's `children` appear immediately below it. For example, an
-interaction button can include descriptive text children only while selected;
+interaction button can include descriptive text children only while selected,
 those text children do not participate in keyboard navigation.
 
 Inputs without `value` store their text in the owning player's UI state.
@@ -222,13 +222,13 @@ All helpers live on the `UI` table and respect `UI.layout`
 | `UI.right_column_start_x()` | The `x` where the reserved right column begins. |
 | `UI.align_x_with(widgets, id, fallback)` | The `x` of widget `id`, or `fallback` (or `UI.left_column_start_x()`) when it is not visible. |
 | `UI.align_y_with(widgets, id, fallback)` | The `y` of widget `id`, or `fallback` (or `UI.top_y()`) when it is not visible. |
-| `UI.above(widgets, id, widget, spacing)` | A `y` that places `widget` above widget `id`, with `spacing` (default `UI.layout.row_gap`) between them; clamped to the top margin, or `UI.top_y()` when `id` is not visible. |
+| `UI.above(widgets, id, widget, spacing)` | A `y` that places `widget` above widget `id`, with `spacing` (default `UI.layout.row_gap`) between them, clamped to the top margin, or `UI.top_y()` when `id` is not visible. |
 | `UI.below(widgets, id, spacing)` | A `y` just under widget `id` (`spacing` defaults to `UI.layout.row_gap`), or `UI.top_y()` when it is not visible. |
 | `UI.left_of(widgets, id, widget, spacing)` | An `x` that places `widget` to the left of widget `id` (`spacing` defaults to `UI.layout.gutter`), clamped to the margin, or the margin when `id` is not visible. |
 | `UI.right_of(widgets, id, widget, spacing)` | An `x` that places `widget` to the right of widget `id` (`spacing` defaults to `UI.layout.gutter`), clamped to the screen margins, or the left margin when `id` is not visible. |
 
-Helpers taking a `widgets` argument expect the list passed to `position`;
-`above`, `left_of`, and `right_of` measure the widget being placed;
+Helpers taking a `widgets` argument expect the list passed to `position`,
+`above`, `left_of`, and `right_of` measure the widget being placed,
 `below`, `left_of`, and `right_of` also measure the target widget. These
 measurements keep placements correct in both text and sprite rendering modes.
 `above` leaves room for the placed widget's full height, and `below` starts

@@ -38,6 +38,7 @@ function Chest.new(data)
     local Buckler = Registry.resolve("prefabs", "buckler")
     local LuckyCharm = Registry.resolve("prefabs", "lucky_charm")
     local HealthPotion = Registry.resolve("prefabs", "health_potion")
+    local PoisonVial = Registry.resolve("prefabs", "poison_vial")
 
     local obj = Object.new({
         name = "Chest",
@@ -93,7 +94,8 @@ function Chest.new(data)
             Dagger,
             Buckler,
             LuckyCharm,
-            HealthPotion
+            HealthPotion,
+            PoisonVial
         }
     })
     obj.interactable = Interactable.new({

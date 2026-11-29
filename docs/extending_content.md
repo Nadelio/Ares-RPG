@@ -271,7 +271,7 @@ function PoisonSystem.init(Events, world, map, logger)
 
         local tx = e.entity.position.x + (e.dx or 0)
         local ty = e.entity.position.y + (e.dy or 0)
-        local tile = map:get_tile(tx, ty)
+        local tile = map:get(tx, ty)
 
         if tile and tile.type == "poison" then
             -- allow the move, but schedule damage for after it resolves
@@ -286,10 +286,10 @@ function PoisonSystem.init(Events, world, map, logger)
 
         e.entity.poisoned = nil
 
-        Events.emit("attack", {
-            target   = e.entity,
-            attacker = nil,
-            damage   = 2,
+        Events.emit("damage", {
+            target = e.entity,
+            amount = 2,
+            cause = "poison_tile",
         })
 
         logger:add("The poison burns your feet!")

@@ -23,6 +23,7 @@ trigger descriptors rather than Lua callbacks:
 ```lua
 local poisoned_blade = Item.new({
     name = "Poisoned Blade",
+    item_type = "weapon",
     triggers = {
         on_hit = {
             {
@@ -122,7 +123,7 @@ function MovementSystem.init(Events, world, map, logger)
 end
 ```
 
-`core.systems.health` listens for `attack` and `heal` events and modifies `stats.current.health`:
+`core.systems.health` listens for `attack`, `damage`, and `heal` events and modifies `stats.current.health`. This simplified excerpt shows the attack path:
 ```lua
 function HealthSystem.init(Events, world, map, logger)
     Events.on("attack", function(e)
@@ -167,9 +168,10 @@ The optional `priority` number controls execution order, higher runs first. `cor
 Events.emit("attack", {
     target   = some_entity,
     attacker = player,
-    damage   = 5,
 })
 ```
+
+> [!NOTE] Core combat calculates attack damage. To apply a fixed amount without an attack roll or range check, emit `damage` with `target` and `amount` instead.
 
 ### Cancellation
 
